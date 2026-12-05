@@ -137,7 +137,19 @@ try{
   if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&window.FIREBASE_CONFIG.apiKey!=="PASTE_API_KEY"){
     firebase.initializeApp(window.FIREBASE_CONFIG);
     DB=firebase.firestore();
-    AUTH_READY=firebase.auth().signInAnonymously().then(()=>true).catch(()=>false);
+    AUTH_READY=new Promise(res=>{
+      let done=false;
+      const finish=v=>{if(!done){done=true;res(v)}};
+      const un=firebase.auth().onAuthStateChanged(u=>{
+        if(u){un();finish(true);}
+        else{
+          un();
+          firebase.auth().signInAnonymously()
+            .then(()=>finish(true))
+            .catch(e=>{console.warn("Anonymous sign-in failed:",e.code||e);finish(false);});
+        }
+      },()=>finish(false));
+    });
   }
 }catch(e){DB=null}
 let REAL=[], roomUnsub=null, blockedIds=[];
@@ -311,19 +323,22 @@ function openRealChat(m){
   $("#composer").style.display="block";
   if(!DB){$("#app").innerHTML=`<div class="notice">Live chat is not set up yet. Please try again later.</div>`;return;}
   const roomId=getRoomId(m);
-  AUTH_READY.then(ok=>{
-    if(!ok||!firebase.auth().currentUser)return;
-    DB.collection("chats").doc(roomId).set({memberUid:m.uid,memberName:m.nickname,visitorUid:firebase.auth().currentUser.uid,createdAt:Date.now()},{merge:true}).catch(()=>{});
-  });
   $("#app").innerHTML=`<div id="msgs"></div>`;
-  AUTH_READY.then(ok=>{
-    if(!ok)return;
+  AUTH_READY.then(async ok=>{
+    if(!ok||!firebase.auth().currentUser){
+      $("#app").innerHTML=`<div class="notice">Live chat could not start on this device. Please refresh the page and try again.</div>`;
+      return;
+    }
+    const uid=firebase.auth().currentUser.uid;
+    try{
+      await DB.collection("chats").doc(roomId).set({memberUid:m.uid,memberName:m.nickname,visitorUid:uid},{merge:true});
+    }catch(e){console.warn("Room create/update failed:",e.code||e);}
     roomUnsub=DB.collection("chats").doc(roomId).collection("messages").orderBy("ts").onSnapshot(snap=>{
-    if(!current||current.id!==m.id)return;
-    const msgs=snap.docs.map(d=>d.data());
-    $("#app").innerHTML=`<div id="msgs">`+msgs.map(x=>`<div class="msg ${x.from==="visitor"?"me":""}">${esc(x.text)}</div>`).join("")+`</div>`;
-    window.scrollTo(0,document.body.scrollHeight);
-    },()=>{});
+      if(!current||current.id!==m.id)return;
+      const msgs=snap.docs.map(d=>d.data());
+      $("#app").innerHTML=`<div id="msgs">`+msgs.map(x=>`<div class="msg ${x.from==="visitor"?"me":""}">${esc(x.text)}</div>`).join("")+`</div>`;
+      window.scrollTo(0,document.body.scrollHeight);
+    },err=>{console.warn("Messages listener error:",err.code||err);});
   });
   $("#inp").focus();
 }
@@ -335,13 +350,19 @@ async function sendMsg(){
     if(!DB)return;
     inp.value="";
     const ok=await AUTH_READY;
-    if(!ok||!firebase.auth().currentUser)return;
+    if(!ok||!firebase.auth().currentUser){
+      $("#app").insertAdjacentHTML("beforeend",`<div class="notice">Message could not be sent. Please refresh and try again.</div>`);
+      return;
+    }
     const roomId=getRoomId(current);
     const room=DB.collection("chats").doc(roomId);
     try{
       await room.set({memberUid:current.uid,memberName:current.nickname,visitorUid:firebase.auth().currentUser.uid,lastMessage:text,lastAt:Date.now()},{merge:true});
       await room.collection("messages").add({from:"visitor",text,ts:Date.now()});
-    }catch(e){}
+    }catch(e){
+      console.warn("Message send failed:",e.code||e);
+      $("#app").insertAdjacentHTML("beforeend",`<div class="notice">Message could not be sent. Please refresh and try again.</div>`);
+    }
     return;
   }
   inp.value=""; sending=true;
