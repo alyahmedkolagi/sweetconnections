@@ -5,8 +5,8 @@
 //  (README.txt mein poori steps hain, Roman Hindi)
 // ============================================
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyAS8dgAuO2j358SHbm8Dnd7xKJ5nSm14gw",
+  authDomain: "sweetconnections.firebaseapp.com",
+  projectId: "sweetconnections",
+  appId: "1:44534881759:web:4d72f14a8284bde821b86a"
 };
