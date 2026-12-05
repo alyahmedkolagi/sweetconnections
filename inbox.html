@@ -83,7 +83,7 @@ try{
 }catch(e){DB=null}
 
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var currentRoom=null, roomUnsub=null;
+var currentRoom=null, roomUnsub=null, listUnsub=null;
 
 function showErr(m){var e=document.getElementById("err");e.textContent=m;e.style.display="block"}
 
@@ -105,24 +105,24 @@ document.getElementById("loginBtn").addEventListener("click",async function(){
 document.getElementById("logout").addEventListener("click",function(){firebase.auth().signOut();location.reload()});
 document.getElementById("backBtn").addEventListener("click",function(){closeThread()});
 
-async function showList(u){
+function showList(u){
   document.getElementById("loginCard").style.display="none";
   document.getElementById("logout").style.display="block";
   document.getElementById("list").style.display="block";
-  var snap;
-  try{
-    snap=await DB.collection("chats").where("memberUid","==",u.uid).get();
-  }catch(e){
-    document.getElementById("convs").innerHTML='<div class="empty">Could not load conversations.</div>';return;
-  }
-  var rows=snap.docs.map(function(d){return Object.assign({id:d.id},d.data())});
-  rows.sort(function(a,b){return (b.lastAt||b.createdAt||0)-(a.lastAt||a.createdAt||0)});
-  if(!rows.length){
-    document.getElementById("convs").innerHTML='<div class="empty">No messages yet. When a visitor chats with you, it will appear here.</div>';return;
-  }
-  document.getElementById("convs").innerHTML=rows.map(function(c){
-    return '<div class="conv" onclick="openThread(\''+c.id+'\')"><span class="dot"></span><div class="t"><b>Visitor</b><span>'+esc(c.lastMessage||"New conversation")+'</span></div></div>';
-  }).join("");
+  if(listUnsub)listUnsub();
+  listUnsub=DB.collection("chats").where("memberUid","==",u.uid).onSnapshot(function(snap){
+    var rows=snap.docs.map(function(d){return Object.assign({id:d.id},d.data())});
+    rows.sort(function(a,b){return (b.lastAt||b.createdAt||0)-(a.lastAt||a.createdAt||0)});
+    if(!rows.length){
+      document.getElementById("convs").innerHTML='<div class="empty">No messages yet. When a visitor chats with you, it will appear here.</div>';return;
+    }
+    document.getElementById("convs").innerHTML=rows.map(function(c){
+      return '<div class="conv" onclick="openThread(\''+c.id+'\')"><span class="dot"></span><div class="t"><b>Visitor</b><span>'+esc(c.lastMessage||"New conversation")+'</span></div></div>';
+    }).join("");
+  },function(e){
+    console.warn("Conversation list error:",e.code||e);
+    document.getElementById("convs").innerHTML='<div class="empty">Could not load conversations. Please refresh and try again.</div>';
+  });
 }
 
 window.openThread=function(roomId){
