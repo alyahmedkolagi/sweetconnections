@@ -33,6 +33,7 @@ main{max-width:1100px;margin:auto;padding:16px;width:100%;flex:1}
 .card .avatar{width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;color:#fff}
 .online{position:absolute;top:8px;left:8px;background:#22c55e;color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;display:flex;align-items:center;gap:5px}
 .online i{width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block}
+.online.realb{background:#3b82f6}
 .card .nm{font-weight:700;padding:10px 8px 10px;font-size:16px}
 .card button{margin:0 10px 12px;width:calc(100% - 20px);background:#ec4899;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:600;cursor:pointer;font-size:15px}
 .card button:active{opacity:.85}
@@ -119,12 +120,52 @@ footer a{color:#db2777;text-decoration:none;margin:0 8px;cursor:pointer}
     <button onclick="sendMsg()">Send</button>
   </div>
 </div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="members.js"></script>
 <script>
 if(typeof MEMBERS==="undefined"){
   document.querySelector("#app").innerHTML='<div class="notice"><b>Site files incomplete:</b> members.js did not load. Please redeploy the full site folder (index.html, members.js, netlify/, images/) to Netlify.</div>';
   throw new Error("members.js missing");
 }
+// ---------- Firebase (real members + live chat) ----------
+let DB=null;
+try{
+  if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&window.FIREBASE_CONFIG.apiKey!=="PASTE_API_KEY"){
+    firebase.initializeApp(window.FIREBASE_CONFIG);
+    DB=firebase.firestore();
+  }
+}catch(e){DB=null}
+let REAL=[], roomUnsub=null, blockedIds=[];
+try{blockedIds=JSON.parse(localStorage.getItem("sc_blocked")||"[]")}catch(e){blockedIds=[]}
+function allMembers(){return REAL.concat(MEMBERS)}
+async function loadReal(){
+  if(!DB)return;
+  try{
+    const s=await DB.collection("members").get();
+    REAL=s.docs.map(d=>Object.assign({id:"real_"+d.id,uid:d.id,real:true},d.data())).filter(m=>m.approved!==false&&m.nickname);
+    if(view==="home"&&!current)renderHome();
+  }catch(e){}
+}
+function getRoomId(m){
+  const k="sc_room_"+m.id;
+  let r=localStorage.getItem(k);
+  if(!r){r=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(36)).join("");localStorage.setItem(k,r);}
+  return r;
+}
+function reportMember(){
+  if(!current||!current.real)return;
+  if(DB)DB.collection("reports").add({memberUid:current.uid,memberName:current.nickname,roomId:getRoomId(current),at:Date.now()}).catch(()=>{});
+  alert("Reported. Thank you, we will review this member.");
+}
+function blockMember(){
+  if(!current||!current.real)return;
+  if(!blockedIds.includes(current.id)){blockedIds.push(current.id);localStorage.setItem("sc_blocked",JSON.stringify(blockedIds));}
+  alert("Blocked. You will no longer see this member.");
+  goList();
+}
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let current=null, idleTimer=null, nudged=false, sending=false, view="home", page=1;
@@ -145,6 +186,7 @@ function gate(){
 // ---------- views ----------
 function showView(v){
   if(current){current=null;clearTimeout(idleTimer)}
+  if(roomUnsub){roomUnsub();roomUnsub=null}
   view=v;
   $("#adtop").style.display=(v==="home"?"flex":"none");
   $("#adnative").style.display="block";
@@ -170,17 +212,19 @@ function showView(v){
 function init(){
   $("#topnav").style.display="flex"; $("#ftr").style.display="block";
   showView("home");
+  loadReal();
 }
 function renderHome(){
-  const totalPages=Math.max(1,Math.ceil(MEMBERS.length/PAGE_SIZE));
+  const ALL=allMembers().filter(m=>!blockedIds.includes(m.id));
+  const totalPages=Math.max(1,Math.ceil(ALL.length/PAGE_SIZE));
   if(page>totalPages)page=totalPages;
   if(page<1)page=1;
-  const slice=MEMBERS.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
+  const slice=ALL.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
   const cards=slice.map(m=>`
     <div class="card">
       <div class="picwrap">
         ${picHTML(m,"pic")}
-        <span class="online"><i></i>Online</span>
+        ${m.real?`<span class="online realb"><i></i>Real member</span>`:`<span class="online"><i></i>Online</span>`}
       </div>
       <div class="nm">${esc(m.nickname)}</div>
       <button onclick="openChat('${esc(m.id)}')">Chat Now</button>
@@ -215,7 +259,7 @@ function picHTML(m,cls){
   return avatarHTML(m.id,cls);
 }
 function avatarHTML(id,cls){
-  const m=MEMBERS.find(x=>x.id===id)||{};
+  const m=allMembers().find(x=>x.id===id)||{};
   const g=m.gradient||["#f472b6","#db2777"];
   const ini=esc((m.nickname||"?").slice(0,1).toUpperCase());
   return `<div class="${cls==="pic"?"avatar":cls}" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${ini}</div>`;
@@ -227,7 +271,8 @@ function loadChat(id){try{return JSON.parse(localStorage.getItem(chatKey(id)))||
 function saveChat(id,msgs){localStorage.setItem(chatKey(id),JSON.stringify(msgs.slice(-60)))}
 
 function openChat(id){
-  current=MEMBERS.find(m=>m.id===id); if(!current)return;
+  current=allMembers().find(m=>m.id===id); if(!current)return;
+  if(current.real){openRealChat(current);return;}
   nudged=false; resetIdle();
   $("#adtop").style.display="none"; $("#adnative").style.display="none";
   $("#backBtn").style.display="inline";
@@ -246,11 +291,50 @@ function renderMsgs(typing){
     +(typing?`<div class="msg typing"><i></i><i></i><i></i></div>`:"")+`</div>`;
   window.scrollTo(0,document.body.scrollHeight);
 }
-function goList(){showView(view==="home"?"home":view)}
+function goList(){if(roomUnsub){roomUnsub();roomUnsub=null}showView(view==="home"?"home":view)}
+
+// ---------- real member live chat ----------
+function openRealChat(m){
+  clearTimeout(idleTimer);
+  $("#adtop").style.display="none"; $("#adnative").style.display="none";
+  $("#backBtn").style.display="inline";
+  $("#brand").style.display="none";
+  $("#chatHead").innerHTML=`<div class="chathead">
+      ${m.photo?`<img class="mini" src="${esc(m.photo)}">`:avatarHTML(m.id,"mini")}
+      <div><div style="font-size:16px">${esc(m.nickname)}<span class="ai" style="background:#dbeafe;color:#1d4ed8">Real member</span></div><div class="st">Live chat</div></div>
+      <div style="margin-left:auto;display:flex;gap:6px;flex:none">
+        <button onclick="reportMember()" style="background:#fde4ee;color:#be185d;border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer">Report</button>
+        <button onclick="blockMember()" style="background:#fde4ee;color:#be185d;border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer">Block</button>
+      </div>
+    </div>`;
+  $("#composer").style.display="block";
+  if(!DB){$("#app").innerHTML=`<div class="notice">Live chat is not set up yet. Please try again later.</div>`;return;}
+  const roomId=getRoomId(m);
+  DB.collection("chats").doc(roomId).set({memberUid:m.uid,memberName:m.nickname,createdAt:Date.now()},{merge:true}).catch(()=>{});
+  $("#app").innerHTML=`<div id="msgs"></div>`;
+  roomUnsub=DB.collection("chats").doc(roomId).collection("messages").orderBy("ts").onSnapshot(snap=>{
+    if(!current||current.id!==m.id)return;
+    const msgs=snap.docs.map(d=>d.data());
+    $("#app").innerHTML=`<div id="msgs">`+msgs.map(x=>`<div class="msg ${x.from==="visitor"?"me":""}">${esc(x.text)}</div>`).join("")+`</div>`;
+    window.scrollTo(0,document.body.scrollHeight);
+  },()=>{});
+  $("#inp").focus();
+}
 
 async function sendMsg(){
   const inp=$("#inp"), text=inp.value.trim();
   if(!text||sending||!current)return;
+  if(current.real){
+    if(!DB)return;
+    inp.value="";
+    const roomId=getRoomId(current);
+    const room=DB.collection("chats").doc(roomId);
+    try{
+      await room.set({memberUid:current.uid,memberName:current.nickname,lastMessage:text,lastAt:Date.now()},{merge:true});
+      await room.collection("messages").add({from:"visitor",text,ts:Date.now()});
+    }catch(e){}
+    return;
+  }
   inp.value=""; sending=true;
   nudged=false; resetIdle();
   const msgs=loadChat(current.id);
@@ -300,7 +384,7 @@ async function callApi(nudge){
 // agar user 50 sec kuch na likhe to bot khud romantic sawaal puchega
 function resetIdle(){
   clearTimeout(idleTimer);
-  if(!current)return;
+  if(!current||current.real)return;
   idleTimer=setTimeout(async ()=>{
     if(!current||nudged||sending)return;
     nudged=true; sending=true;

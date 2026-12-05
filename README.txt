@@ -23,9 +23,9 @@ STEP 1: GitHub pe files daalo (phone browser se)
    koi bhi, "Create repository" dabao.
 4. "uploading an existing file" wali link pe click karo.
 5. Is zip ko unzip karke SAARI files upload karo
-   (index.html, members.js, manifest.json, netlify.toml,
-   netlify folder, images folder - sab, structure waise hi
-   jaisa zip mein hai).
+   (index.html, members.js, list.html, manifest.json, netlify.toml,
+   netlify folder, saari .jpg photos - sab ROOT pe,
+   kisi folder ke andar nahi, siway netlify/functions/chat.js ke).
 6. "Commit changes" dabao.
 
 STEP 2: Netlify se connect karo
@@ -68,3 +68,77 @@ NOTES
   chalega, kyunki bot ka code Netlify ke server pe chalta hai.
 - Ads (Adsterra) live deployed site pe hi dikhte hain;
   ad-blocker wale browser mein nahi dikhenge.
+
+STEP 4 (NAYA): Real members + live chat ke liye Firebase (free)
+===============================================================
+Site aise bhi chalegi (sirf AI profiles ke saath) bina Firebase ke.
+Real people ka signup aur live visitor chat chahiye to ye karo -
+sab phone browser se ho jayega:
+
+1. https://console.firebase.google.com kholo, Google account se
+   login karo -> "Add project" -> naam kuch bhi (jaise
+   sweet-connections) -> Continue (Google Analytics band kar
+   sakte ho) -> Create project.
+2. Left menu "Build" -> "Firestore Database" -> "Create database"
+   -> "Start in production mode" -> location koi bhi near
+   (jaise asia-south1) -> Enable.
+3. Firestore mein "Rules" tab kholo, purana text hata ke ye
+   paste karo, phir "Publish":
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /members/{uid} {
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow update, delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /chats/{roomId} {
+      allow get: if true;
+      allow list: if request.auth != null;
+      allow create, update: if true;
+      match /messages/{mid} {
+        allow read, create: if true;
+      }
+    }
+    match /reports/{rid} {
+      allow create: if true;
+      allow read, update, delete: if false;
+    }
+  }
+}
+
+4. Left menu "Build" -> "Authentication" -> "Get started" ->
+   "Sign-in method" -> "Email/Password" -> Enable -> Save.
+5. Upar gear icon -> "Project settings" -> neeche "Your apps" ->
+   Web icon (</>) -> app nickname kuch bhi -> "Register app" ->
+   jo firebaseConfig dikhe uski 4 values copy karo.
+6. GitHub pe apni repo mein firebase-config.js kholo -> pencil ->
+   PASTE_API_KEY, PASTE_PROJECT_ID (2 jagah), PASTE_APP_ID ki
+   jagah apni values paste karo -> Commit.
+7. Netlify apne aap redeploy karega. Bas live!
+
+KAAM KAISE KARTA HAI
+--------------------------------------------------
+- list.html: koi bhi apna profile bana sakta hai (18+ checkbox
+  aur consent zaroori). Email/password sirf inbox login ke liye
+  hai, publicly nahi dikhta. Photo optional hai.
+- Naye real members turant site pe "Real member" (blue) badge
+  ke saath dikhte hain. AI profiles pe "AI CHAT" badge rehta hai.
+- Visitor jab real member se chat karta hai, messages Firebase
+  mein real-time aate jaate hain.
+- inbox.html: member apne email/password se login karke saare
+  visitor conversations padh aur reply kar sakta hai.
+- Har real chat mein Report aur Block buttons hain. Block
+  visitor ke browser mein member chhupa deta hai. Reports
+  Firebase console -> Firestore -> reports mein dikhte hain.
+- Galat member hatana ho to: Firebase console -> Firestore ->
+  members -> uski doc delete karo. Uski chats bhi delete kar do.
+
+EK BAAT DHYAAN RAKHNA (security)
+--------------------------------------------------
+- Visitor chats unguessable random room IDs se protected hain.
+  Test site ke liye theek hai; agar site popular ho jaye to
+  rules aur tight karwani chahiye.
+- Members ko kabhi bhi apna address/paise/password share karne
+  ko mat kaho, aur visitors ke liye bhi FAQ mein warning hai.
