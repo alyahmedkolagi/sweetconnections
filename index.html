@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ec4899">
+<link rel="manifest" href="manifest.json">
+<title>Sweet Connections</title>
+
+<!-- ============================================================
+     ADSTERRA SOCIAL BAR: apna Social Bar script yahan paste karo
+     (is comment ki jagah, <head> ke andar ya </body> se pehle)
+     ============================================================ -->
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#fff5f9;color:#3b1a2b;display:flex;flex-direction:column;min-height:100vh}
+header{background:#fff;color:#db2777;box-shadow:0 1px 6px #f3c4d8;padding:14px max(16px,calc((100vw - 1100px)/2));font-weight:700;font-size:18px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px}
+header .back{background:none;border:0;color:#db2777;font-size:18px;cursor:pointer;padding:0 6px 0 0;display:none}
+nav.topnav{background:#fff;display:flex;gap:4px;padding:0 max(12px,calc((100vw - 1100px)/2));box-shadow:0 1px 6px #f3c4d8;position:sticky;top:52px;z-index:4}
+nav.topnav a{color:#8a6275;text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;border-bottom:2px solid transparent;cursor:pointer}
+nav.topnav a.on{color:#db2777;border-bottom-color:#ec4899}
+main{max-width:1100px;margin:auto;padding:16px;width:100%;flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr);gap:18px}}
+.pager{display:flex;justify-content:center;align-items:center;gap:8px;margin:22px 0 6px;flex-wrap:wrap}
+.pager button{min-width:38px;height:38px;padding:0 12px;border-radius:10px;border:1px solid #f3c4d8;background:#fff;color:#8a6275;font:inherit;font-weight:700;cursor:pointer}
+.pager button.on{background:#ec4899;color:#fff;border-color:#ec4899}
+.pager button:disabled{opacity:.4;cursor:default}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 6px #f3c4d8;overflow:hidden;text-align:center}
+.card .picwrap{position:relative}
+.card .pic{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.card .avatar{width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;color:#fff}
+.online{position:absolute;top:8px;left:8px;background:#22c55e;color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;display:flex;align-items:center;gap:5px}
+.online i{width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block}
+.card .nm{font-weight:700;padding:10px 8px 10px;font-size:16px}
+.card button{margin:0 10px 12px;width:calc(100% - 20px);background:#ec4899;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:600;cursor:pointer;font-size:15px}
+.card button:active{opacity:.85}
+/* chat */
+.chathead{display:flex;align-items:center;gap:10px}
+.chathead .mini{width:38px;height:38px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;flex:none}
+.chathead .st{font-size:12px;color:#22c55e;font-weight:600}
+.chathead .ai{background:#fde4ee;color:#be185d;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:6px;vertical-align:2px}
+.aitag{display:block;font-size:10px;font-weight:700;color:#c084a5;margin-bottom:2px;letter-spacing:.4px}
+#msgs{padding:10px 2px 90px;max-width:640px;margin:0 auto}
+.msg{max-width:78%;padding:9px 13px;border-radius:16px;margin:5px 0;background:#fff;box-shadow:0 1px 3px #f3c4d8;word-wrap:break-word;line-height:1.4;white-space:pre-wrap}
+.me{margin-left:auto;background:#ec4899;color:#fff}
+.typing{display:inline-flex;gap:4px;padding:12px 14px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#d6a3bd;animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+#composer{position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -1px 6px #f3c4d8;padding:10px;display:none;z-index:6}
+#composer .row{max-width:640px;margin:auto;display:flex;gap:8px}
+#composer input{flex:1;padding:12px;border-radius:24px;border:1px solid #f3c4d8;font:inherit;outline:none}
+#composer button{background:#ec4899;color:#fff;border:0;border-radius:24px;padding:0 20px;font-weight:600;cursor:pointer;font:inherit}
+.notice{background:#fde4ee;border-radius:10px;padding:12px;font-size:14px;margin:12px 0;line-height:1.5}
+.gate{max-width:420px;margin:40px auto;text-align:center;background:#fff;border-radius:18px;box-shadow:0 1px 8px #f3c4d8;padding:28px 22px}
+.gate h1{color:#db2777;font-size:24px;margin:0 0 8px}
+.gate p{color:#8a6275;font-size:14px}
+.gate button{width:100%;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:10px}
+.gate .yes{background:#ec4899;color:#fff}
+.gate .no{background:#fde4ee;color:#be185d}
+.page{background:#fff;border-radius:16px;box-shadow:0 1px 6px #f3c4d8;padding:22px;line-height:1.6;max-width:820px;margin:0 auto}
+.page h2{color:#db2777;margin-top:0}
+footer{background:#fff;box-shadow:0 -1px 6px #f3c4d8;padding:16px;text-align:center;font-size:13px;color:#8a6275;margin-top:20px}
+footer a{color:#db2777;text-decoration:none;margin:0 8px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <button class="back" id="backBtn" onclick="goList()">&#8592;</button>
+  <span id="brand">Sweet Connections</span>
+  <span id="chatHead" style="flex:1"></span>
+</header>
+<nav class="topnav" id="topnav">
+  <a id="nv-home" class="on" onclick="showView('home')">Home</a>
+  <a id="nv-about" onclick="showView('about')">About</a>
+  <a id="nv-contact" onclick="showView('contact')">Contact</a>
+</nav>
+<!-- ADSTERRA 300x250 BANNER (top): live ad code -->
+<div id="adtop" style="display:flex;justify-content:center;margin:14px 0">
+<script>
+  atOptions = {
+    'key' : '507b2ef6bae71d42369f8235689d7353',
+    'format' : 'iframe',
+    'height' : 250,
+    'width' : 300,
+    'params' : {}
+  };
+</script>
+<script async data-cfasync="false" src="https://bauval.org/22/507b2ef6bae71d42369f8235689d7353"></script>
+</div>
+<main id="app">Loading...</main>
+<!-- ADSTERRA NATIVE BANNER (grid/page ke neeche): live ad code -->
+<div id="adnative" style="margin:16px auto;max-width:1100px;padding:0 16px">
+<script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/5734c306d0ba1ccbfada322db7573d05"></script>
+<div id="container-5734c306d0ba1ccbfada322db7573d05"></div>
+</div>
+<footer id="ftr">
+  <a onclick="showView('home')">Home</a> &middot; <a onclick="showView('about')">About</a> &middot; <a onclick="showView('contact')">Contact</a>
+  <div style="margin-top:6px">&copy; 2026 Sweet Connections</div>
+</footer>
+<div id="composer">
+  <div class="row">
+    <input id="inp" placeholder="Type a message..." autocomplete="off">
+    <button onclick="sendMsg()">Send</button>
+  </div>
+</div>
+<script src="members.js"></script>
+<script>
+if(typeof MEMBERS==="undefined"){
+  document.querySelector("#app").innerHTML='<div class="notice"><b>Site files incomplete:</b> members.js did not load. Please redeploy the full site folder (index.html, members.js, netlify/, images/) to Netlify.</div>';
+  throw new Error("members.js missing");
+}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let current=null, idleTimer=null, nudged=false, sending=false, view="home", page=1;
+const PAGE_SIZE=8;
+
+
+// ---------- 18+ gate ----------
+function gate(){
+  $("#topnav").style.display="none"; $("#ftr").style.display="none"; $("#adtop").style.display="none"; $("#adnative").style.display="none";
+  $("#app").innerHTML=`<div class="gate">
+    <h1>Sweet Connections</h1>
+    <p>This site is for adults only (18+).</p>
+    <button class="yes" onclick="localStorage.setItem('sc_adult','1');init()">I am 18 or older - Enter</button>
+    <button class="no" onclick="location.href='https://www.google.com'">Leave</button>
+  </div>`;
+}
+
+// ---------- views ----------
+function showView(v){
+  if(current){current=null;clearTimeout(idleTimer)}
+  view=v;
+  $("#adtop").style.display=(v==="home"?"flex":"none");
+  $("#adnative").style.display="block";
+  ["home","about","contact"].forEach(x=>$("#nv-"+x).classList.toggle("on",x===v));
+  $("#backBtn").style.display="none";
+  $("#brand").style.display="";
+  $("#chatHead").innerHTML="";
+  $("#composer").style.display="none";
+  if(v==="home") renderHome();
+  else if(v==="about") $("#app").innerHTML=`<div class="page"><h2>About Sweet Connections</h2>
+    <p>Sweet Connections is a friendly place to chat, unwind, and enjoy good conversation whenever you feel like it.</p>
+    <p>Talk about anything: your day, your plans, or just random fun. New conversations are always one click away.</p>
+    <p>Safety first: never share personal details (address, money, passwords) with anyone.</p></div>`;
+  else $("#app").innerHTML=`<div class="page"><h2>Contact Us</h2>
+    <p>Have a question, suggestion or problem? Write to us:</p>
+    <p><b>Email:</b> support@example.com</p>
+    <p><b>Response time:</b> 24-48 hours</p>
+    <p>To report abuse or a suspicious profile, email us the member's name and a screenshot.</p></div>`;
+  window.scrollTo(0,0);
+}
+
+// ---------- members list ----------
+function init(){
+  $("#topnav").style.display="flex"; $("#ftr").style.display="block";
+  showView("home");
+}
+function renderHome(){
+  const totalPages=Math.max(1,Math.ceil(MEMBERS.length/PAGE_SIZE));
+  if(page>totalPages)page=totalPages;
+  if(page<1)page=1;
+  const slice=MEMBERS.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
+  const cards=slice.map(m=>`
+    <div class="card">
+      <div class="picwrap">
+        ${picHTML(m,"pic")}
+        <span class="online"><i></i>Online</span>
+      </div>
+      <div class="nm">${esc(m.nickname)}</div>
+      <button onclick="openChat('${esc(m.id)}')">Chat Now</button>
+    </div>`);
+  let pager="";
+  if(totalPages>1){
+    pager=`<div class="pager"><button onclick="goPage(${page-1})" ${page===1?"disabled":""}>&laquo;</button>`;
+    for(let i=1;i<=totalPages;i++) pager+=`<button class="${i===page?"on":""}" onclick="goPage(${i})">${i}</button>`;
+    pager+=`<button onclick="goPage(${page+1})" ${page===totalPages?"disabled":""}>&raquo;</button></div>`;
+  }
+  $("#app").innerHTML=`<div class="grid">`+cards.join("")+`</div>`+pager;
+}
+function goPage(p){page=p;renderHome();window.scrollTo(0,0);}
+
+function picHTML(m,cls){
+  if(m.photo) return `<img class="${cls}" src="${esc(m.photo)}" alt="${esc(m.nickname)}" onerror="this.outerHTML=avatarHTML('${esc(m.id)}','${cls}')">`;
+  return avatarHTML(m.id,cls);
+}
+function avatarHTML(id,cls){
+  const m=MEMBERS.find(x=>x.id===id)||{};
+  const g=m.gradient||["#f472b6","#db2777"];
+  const ini=esc((m.nickname||"?").slice(0,1).toUpperCase());
+  return `<div class="${cls==="pic"?"avatar":cls}" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${ini}</div>`;
+}
+
+// ---------- chat ----------
+function chatKey(id){return "sc_chat_"+id}
+function loadChat(id){try{return JSON.parse(localStorage.getItem(chatKey(id)))||[]}catch(e){return[]}}
+function saveChat(id,msgs){localStorage.setItem(chatKey(id),JSON.stringify(msgs.slice(-60)))}
+
+function openChat(id){
+  current=MEMBERS.find(m=>m.id===id); if(!current)return;
+  nudged=false; resetIdle();
+  $("#adtop").style.display="none"; $("#adnative").style.display="none";
+  $("#backBtn").style.display="inline";
+  $("#brand").style.display="none";
+  $("#chatHead").innerHTML=`<div class="chathead">
+      ${current.photo?`<img class="mini" src="${esc(current.photo)}" onerror="this.outerHTML=avatarHTML('${esc(current.id)}','mini')">`:avatarHTML(current.id,"mini")}
+      <div><div style="font-size:16px">${esc(current.nickname)}<span class="ai">AI CHAT</span></div><div class="st">Online</div></div>
+    </div>`;
+  $("#composer").style.display="block";
+  renderMsgs();
+  $("#inp").focus();
+}
+function renderMsgs(typing){
+  const msgs=loadChat(current.id);
+  $("#app").innerHTML=`<div id="msgs">`+msgs.map(m=>`<div class="msg ${m.who==="me"?"me":""}">${esc(m.text)}</div>`).join("")
+    +(typing?`<div class="msg typing"><i></i><i></i><i></i></div>`:"")+`</div>`;
+  window.scrollTo(0,document.body.scrollHeight);
+}
+function goList(){showView(view==="home"?"home":view)}
+
+async function sendMsg(){
+  const inp=$("#inp"), text=inp.value.trim();
+  if(!text||sending||!current)return;
+  inp.value=""; sending=true;
+  nudged=false; resetIdle();
+  const msgs=loadChat(current.id);
+  msgs.push({who:"me",text}); saveChat(current.id,msgs);
+  renderMsgs(true);
+  const reply=await botReply(false);
+  pushBot(reply);
+  sending=false;
+}
+
+function pushBot(reply){
+  const msgs=loadChat(current.id);
+  msgs.push({who:"them",text:reply}); saveChat(current.id,msgs);
+  if(current) renderMsgs(false);
+}
+
+// human-like "typing" delay, then call the API
+function botReply(nudge){
+  return callApi(nudge).then(async r=>{
+    if(!r.ok)return r.fallback;
+    const delay=Math.min(6000,1200+r.text.length*35);
+    await new Promise(res=>setTimeout(res,delay));
+    return r.text;
+  });
+}
+
+async function callApi(nudge){
+  const msgs=loadChat(current.id);
+  const history=msgs.map(m=>({role:m.who==="me"?"user":"model",text:m.text}));
+  try{
+    const r=await fetch("/api/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({member:current,history,nudge})
+    });
+    if(r.status===404) return {ok:false,fallback:"(Chat is not working yet: the site needs to be deployed on Netlify with the function. The bot will not run from a local file.)"};
+    const d=await r.json().catch(()=>({}));
+    if(r.ok&&d.text) return {ok:true,text:d.text};
+    if(d.error==="no_key") return {ok:false,fallback:"(Setup pending: add the GEMINI_API_KEY environment variable in Netlify site settings, then redeploy.)"};
+    if(d.error==="rate_limited") return {ok:false,fallback:"a little busy right now baby... today's free limit is over, let's talk tomorrow \u{1F609}"};
+    return {ok:false,fallback:"(Something went wrong, try again in a bit.)"};
+  }catch(e){
+    return {ok:false,fallback:"(Looks like an internet or server issue.)"};
+  }
+}
+
+// agar user 50 sec kuch na likhe to bot khud romantic sawaal puchega
+function resetIdle(){
+  clearTimeout(idleTimer);
+  if(!current)return;
+  idleTimer=setTimeout(async ()=>{
+    if(!current||nudged||sending)return;
+    nudged=true; sending=true;
+    renderMsgs(true);
+    const reply=await botReply(true);
+    pushBot(reply);
+    sending=false;
+  },50000);
+}
+
+$("#inp").addEventListener("keydown",e=>{if(e.key==="Enter")sendMsg()});
+document.addEventListener("input",()=>{if(current&&!sending)resetIdle()});
+
+if(!localStorage.getItem("sc_adult")) gate(); else init();
+</script>
+
+<!-- ADSTERRA SOCIAL BAR: live ad code -->
+<script async data-cfasync="false" src="https://bauval.org/14/d55a2cd8d64e318016e3b31d53ba18eb"></script>
+
+</body>
+</html>
